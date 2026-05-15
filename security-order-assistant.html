@@ -1,0 +1,1140 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>安防设备下单助手</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: linear-gradient(135deg, #f0f7ff 0%, #e0f0ff 50%, #f0f7ff 100%);
+            min-height: 100vh;
+        }
+
+        .chat-container {
+            max-width: 480px;
+            margin: 0 auto;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            background: #ffffff;
+        }
+
+        .chat-header {
+            background: linear-gradient(90deg, #1890ff, #096dd9);
+            padding: 12px 16px;
+            display: flex;
+            align-items: center;
+            height: 60px;
+            flex-shrink: 0;
+        }
+
+        .chat-header .avatar {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            background: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+            flex-shrink: 0;
+        }
+
+        .chat-header .avatar svg {
+            width: 22px;
+            height: 22px;
+        }
+
+        .chat-header .title-area {
+            margin-left: 10px;
+            flex: 1;
+        }
+
+        .chat-header h1 {
+            color: white;
+            font-size: 15px;
+            font-weight: 600;
+        }
+
+        .chat-header p {
+            color: rgba(255, 255, 255, 0.85);
+            font-size: 11px;
+        }
+
+        .header-btn {
+            width: 28px;
+            height: 28px;
+            border-radius: 6px;
+            background: rgba(255, 255, 255, 0.2);
+            border: none;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            margin-left: 6px;
+        }
+
+        .header-btn:hover {
+            background: rgba(255, 255, 255, 0.3);
+        }
+
+        .header-btn svg {
+            width: 16px;
+            height: 16px;
+        }
+
+        .chat-messages {
+            flex: 1;
+            overflow-y: auto;
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .chat-messages::-webkit-scrollbar {
+            width: 4px;
+        }
+
+        .chat-messages::-webkit-scrollbar-track {
+            background: #f5f5f5;
+        }
+
+        .chat-messages::-webkit-scrollbar-thumb {
+            background: #d9d9d9;
+            border-radius: 2px;
+        }
+
+        .message {
+            padding: 8px 0;
+        }
+
+        .bot-message .message-content {
+            color: #333;
+            font-size: 14px;
+            line-height: 1.6;
+            margin-bottom: 12px;
+        }
+
+        .question-card {
+            background: #fff;
+            border: 1px solid #e8e8e8;
+            border-radius: 8px;
+            padding: 14px;
+            margin-top: 8px;
+        }
+
+        .question-header {
+            display: flex;
+            align-items: center;
+            margin-bottom: 4px;
+        }
+
+        .question-number {
+            background: #1890ff;
+            color: white;
+            font-size: 11px;
+            font-weight: 600;
+            width: 20px;
+            height: 20px;
+            border-radius: 4px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-right: 8px;
+            flex-shrink: 0;
+        }
+
+        .question-text {
+            font-size: 14px;
+            color: #333;
+            font-weight: 500;
+        }
+
+        .question-desc {
+            font-size: 12px;
+            color: #999;
+            margin-bottom: 12px;
+            padding-left: 28px;
+        }
+
+        .options-list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .option-item {
+            display: flex;
+            align-items: center;
+            padding: 10px 12px;
+            background: #fafafa;
+            border: 1px solid #e8e8e8;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .option-item:hover {
+            background: #f0f5ff;
+            border-color: #91caff;
+        }
+
+        .option-item.selected {
+            background: #e6f7ff;
+            border-color: #1890ff;
+        }
+
+        .option-radio {
+            width: 16px;
+            height: 16px;
+            border: 2px solid #d9d9d9;
+            border-radius: 50%;
+            margin-right: 10px;
+            position: relative;
+            flex-shrink: 0;
+            transition: border-color 0.2s;
+        }
+
+        .option-item.selected .option-radio {
+            border-color: #1890ff;
+        }
+
+        .option-item.selected .option-radio::after {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 8px;
+            height: 8px;
+            background: #1890ff;
+            border-radius: 50%;
+        }
+
+        .option-text {
+            font-size: 14px;
+            color: #333;
+        }
+
+        .input-section {
+            display: none;
+        }
+
+        .quantity-input {
+            display: none;
+        }
+        }
+
+        .quantity-input:focus {
+            border-color: #1890ff;
+        }
+
+        .submit-btn {
+            padding: 10px 20px;
+            background: linear-gradient(90deg, #1890ff, #096dd9);
+            border: none;
+            border-radius: 6px;
+            color: white;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+        }
+
+        .order-summary {
+            background: #fff;
+            border: 1px solid #e8e8e8;
+            border-radius: 8px;
+            padding: 14px;
+            margin-top: 12px;
+        }
+
+        .order-summary h3 {
+            font-size: 14px;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 10px;
+            padding-bottom: 8px;
+            border-bottom: 1px solid #f0f0f0;
+        }
+
+        .order-items {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .order-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 13px;
+            padding: 8px 0;
+            border-bottom: 1px solid #f0f0f0;
+        }
+
+        .order-item span:first-child {
+            flex: 1;
+            color: #333;
+        }
+
+        .quantity-control {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            margin: 0 8px;
+        }
+
+        .qty-btn {
+            width: 24px;
+            height: 24px;
+            border: 1px solid #d9d9d9;
+            background: white;
+            border-radius: 4px;
+            font-size: 14px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .qty-btn:hover {
+            background: #f5f5f5;
+            border-color: #1890ff;
+        }
+
+        .qty-input {
+            width: 48px;
+            height: 24px;
+            text-align: center;
+            border: 1px solid #d9d9d9;
+            border-radius: 4px;
+            font-size: 13px;
+            outline: none;
+        }
+
+        .qty-input:focus {
+            border-color: #1890ff;
+        }
+
+        .service-fee-hint {
+            padding: 8px 12px;
+            background: #fffbe6;
+            border: 1px solid #ffe58f;
+            border-radius: 4px;
+            font-size: 12px;
+            color: #d48806;
+            margin-top: 8px;
+        }
+
+        .order-item span:last-child {
+            color: #333;
+            font-weight: 500;
+        }
+
+        .order-total {
+            display: flex;
+            justify-content: space-between;
+            padding-top: 10px;
+            margin-top: 10px;
+            border-top: 1px solid #f0f0f0;
+            font-weight: 600;
+            font-size: 14px;
+            color: #1890ff;
+        }
+
+        .action-buttons {
+            display: flex;
+            gap: 8px;
+            margin-top: 12px;
+        }
+
+        .action-btn {
+            flex: 1;
+            padding: 10px;
+            border-radius: 6px;
+            font-size: 13px;
+            font-weight: 500;
+            cursor: pointer;
+            border: none;
+        }
+
+        .action-btn.primary {
+            background: linear-gradient(90deg, #52c41a, #389e0d);
+            color: white;
+        }
+
+        .action-btn.secondary {
+            background: #fafafa;
+            color: #666;
+            border: 1px solid #d9d9d9;
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        .typing-indicator {
+            display: flex;
+            gap: 4px;
+            padding: 8px 0;
+        }
+
+        .typing-dot {
+            width: 6px;
+            height: 6px;
+            background: #91caff;
+            border-radius: 50%;
+            animation: typing 1.4s infinite ease-in-out;
+        }
+
+        .typing-dot:nth-child(1) { animation-delay: 0s; }
+        .typing-dot:nth-child(2) { animation-delay: 0.2s; }
+        .typing-dot:nth-child(3) { animation-delay: 0.4s; }
+
+        @keyframes typing {
+            0%, 80%, 100% { transform: scale(0.6); opacity: 0.5; }
+            40% { transform: scale(1); opacity: 1; }
+        }
+
+        .success-message {
+            background: #f6ffed;
+            border: 1px solid #b7eb8f;
+            color: #52c41a;
+            padding: 12px;
+            border-radius: 8px;
+            text-align: center;
+            margin-top: 12px;
+        }
+
+        .user-selection {
+            color: #1890ff;
+            font-size: 14px;
+            padding: 8px 0;
+            text-align: right;
+        }
+    </style>
+</head>
+<body>
+    <div class="chat-container">
+        <div class="chat-header">
+            <div class="avatar">
+                <svg viewBox="0 0 24 24" fill="#1890ff">
+                    <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 17.93c-3.95-.49-7-3.85-7-7.93 0-.62.08-1.21.21-1.79L9 15v1c0 1.1.9 2 2 2v1.93zm6.9-2.54c-.26-.81-1-1.39-1.9-1.39h-1v-3c0-.55-.45-1-1-1H8v-2h2c.55 0 1-.45 1-1V7h2c1.1 0 2-.9 2-2v-.41c2.93 1.19 5 4.06 5 7.41 0 2.08-.8 3.97-2.1 5.39z"/>
+                </svg>
+            </div>
+            <div class="title-area">
+                <h1>您好，欢迎使用</h1>
+                <p>安防设备下单助手</p>
+            </div>
+            <button class="header-btn" onclick="goToManage()" title="产品管理">
+                <svg viewBox="0 0 24 24" fill="white">
+                    <path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-5 14H7v-2h7v2zm3-4H7v-2h10v2zm0-4H7V7h10v2z"/>
+                </svg>
+            </button>
+            <button class="header-btn" onclick="restartConversation()" title="重新开始">
+                <svg viewBox="0 0 24 24" fill="white">
+                    <path d="M17.65 6.35A7.958 7.958 0 0012 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08A5.99 5.99 0 0112 18c-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/>
+                </svg>
+            </button>
+        </div>
+
+        <div class="chat-messages" id="chatMessages"></div>
+
+        <div class="input-section hidden" id="inputSection">
+            <div class="input-row">
+                <input type="number" class="quantity-input" id="quantityInput" placeholder="请输入数量" min="1">
+                <button class="submit-btn" onclick="submitQuantity()">确认</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let selectedOption = '';
+        let selectedPlan = '';
+        let selectedSubPlan = '';
+        let selectedFaultDevice = '';
+        let quantity = 0;
+        let orderItems = [];
+        let currentQuestionNum = 0;
+        let products = [];
+
+        function loadProducts() {
+            const stored = localStorage.getItem('products');
+            if (stored) {
+                products = JSON.parse(stored);
+            } else {
+                products = [
+                    { id: 1, code: '122848', name: 'POE半球摄像头', category: 'camera', spec: '高清', price: 0, unit: '个' },
+                    { id: 2, code: '122850', name: 'POE枪机摄像头', category: 'camera', spec: '高清', price: 0, unit: '个' },
+                    { id: 3, code: '122895', name: '枪机支架', category: 'accessory', spec: '标准', price: 0, unit: '个' },
+                    { id: 4, code: '122851', name: '360度球机', category: 'camera', spec: '全景', price: 0, unit: '个' },
+                    { id: 5, code: '122862', name: '4T硬盘', category: 'accessory', spec: '监控专用', price: 0, unit: '个' },
+                    { id: 6, code: 'Item-00017064', name: '6T硬盘', category: 'accessory', spec: '监控专用', price: 0, unit: '个' },
+                    { id: 7, code: 'Item-00018630', name: '8T硬盘', category: 'accessory', spec: '监控专用', price: 0, unit: '个' },
+                    { id: 8, code: '134061', name: '1盘位4路录像机', category: 'dvr', spec: '4路', price: 0, unit: '台' },
+                    { id: 9, code: '122873', name: '2盘位8路录像机', category: 'dvr', spec: '8路', price: 0, unit: '台' },
+                    { id: 10, code: '122865', name: '2盘位16路录像机', category: 'dvr', spec: '16路', price: 0, unit: '台' },
+                    { id: 11, code: '134060', name: '4口POE交换机', category: 'switch', spec: '4口', price: 0, unit: '台' },
+                    { id: 12, code: '128595', name: '8口POE交换机', category: 'switch', spec: '8口(10网口)', price: 0, unit: '台' },
+                    { id: 13, code: '128596', name: '16口POE交换机', category: 'switch', spec: '16口', price: 0, unit: '台' },
+                    { id: 14, code: 'Item-00016580', name: '安装服务费(POE标准)', category: 'service', spec: '标准施工', price: 0, unit: '项' },
+                    { id: 15, code: 'Item-00016581', name: '安装服务费(POE非标)', category: 'service', spec: '非标施工', price: 0, unit: '项' }
+                ];
+            }
+        }
+
+        function getProductByName(name) {
+            const product = products.find(p => p.name === name);
+            return product || { name, price: 0 };
+        }
+
+        const chatMessages = document.getElementById('chatMessages');
+        const inputSection = document.getElementById('inputSection');
+        const quantityInput = document.getElementById('quantityInput');
+
+        function init() {
+            loadProducts();
+            addMessage('您好！我是安防设备下单助手。请问您的门店需要哪方面的服务呢？', {
+                title: '服务类型',
+                items: [
+                    { label: '新安装监控', value: 'new_install' },
+                    { label: '利旧设备重装', value: 'upgrade' },
+                    { label: '监控故障维护', value: 'repair' },
+                    { label: '医保专用监控存储', value: 'medical_insurance' },
+                    { label: '其他需求', value: 'other' }
+                ]
+            });
+        }
+
+        function restartConversation() {
+            chatMessages.innerHTML = '';
+            currentQuestionNum = 0;
+            selectedOption = '';
+            selectedPlan = '';
+            selectedSubPlan = '';
+            selectedFaultDevice = '';
+            quantity = 0;
+            orderItems = [];
+            loadProducts();
+            init();
+        }
+
+        function selectOption(choice, element) {
+            document.querySelectorAll('.option-item').forEach(item => {
+                item.classList.remove('selected');
+            });
+            if (element) {
+                element.classList.add('selected');
+            }
+            
+            const typingIndicator = addTypingIndicator();
+            
+            setTimeout(() => {
+                removeTypingIndicator(typingIndicator);
+                handleChoice(choice);
+            }, 500);
+        }
+
+        function addMessage(text, options = null) {
+            const messageDiv = document.createElement('div');
+            messageDiv.className = 'message bot-message';
+            messageDiv.innerHTML = `<div class="message-content">${text}</div>`;
+            
+            if (options) {
+                currentQuestionNum++;
+                let cardHtml = '<div class="question-card">';
+                cardHtml += '<div class="question-header">';
+                cardHtml += `<span class="question-number">${String(currentQuestionNum).padStart(2, '0')}</span>`;
+                cardHtml += `<span class="question-text">${options.title}</span>`;
+                cardHtml += '</div>';
+                if (options.desc) {
+                    cardHtml += `<div class="question-desc">${options.desc}</div>`;
+                }
+                cardHtml += '<div class="options-list">';
+                options.items.forEach(opt => {
+                    cardHtml += `<div class="option-item" onclick="selectOption('${opt.value}', this)">`;
+                    cardHtml += '<div class="option-radio"></div>';
+                    cardHtml += `<span class="option-text">${opt.label}</span>`;
+                    cardHtml += '</div>';
+                });
+                cardHtml += '</div></div>';
+                messageDiv.innerHTML += cardHtml;
+            }
+            
+            chatMessages.appendChild(messageDiv);
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        }
+
+        function addTypingIndicator() {
+            const typingDiv = document.createElement('div');
+            typingDiv.className = 'typing-indicator';
+            typingDiv.innerHTML = '<span class="typing-dot"></span><span class="typing-dot"></span><span class="typing-dot"></span>';
+            chatMessages.appendChild(typingDiv);
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+            return typingDiv;
+        }
+
+        function removeTypingIndicator(indicator) {
+            if (indicator && indicator.parentNode) {
+                indicator.parentNode.removeChild(indicator);
+            }
+        }
+
+        function handleChoice(choice) {
+            switch(choice) {
+                case 'new_install':
+                    selectedOption = 'new_install';
+                    addMessage('门店无监控设备，需要选择施工方式。', {
+                        title: '施工方式',
+                        desc: '标准施工含一年维保服务，非标施工不含维保',
+                        items: [
+                            { label: 'POE标准施工（含一年维保）', value: 'poe_standard' },
+                            { label: 'POE非标施工（不含维保）', value: 'poe_nonstandard' }
+                        ]
+                    });
+                    break;
+                
+                case 'poe_standard':
+                    selectedPlan = 'poe_standard';
+                    addMessage('已为您选择「POE标准施工方案」，包含专业工程师上门勘测、设备安装调试和一年免费维保服务。', {
+                        title: '选择摄像头数量',
+                        desc: '请选择门店需要安装的摄像头数量',
+                        items: [
+                            { label: '1-3个监控', value: 'qty_1_3' },
+                            { label: '4-7个监控', value: 'qty_4_7' },
+                            { label: '8个监控', value: 'qty_8' },
+                            { label: '9-16个监控', value: 'qty_9_16' }
+                        ]
+                    });
+                    break;
+                
+                case 'poe_nonstandard':
+                    selectedPlan = 'poe_nonstandard';
+                    addMessage('已为您选择「POE非标施工方案」，包含基础安装服务，不含维保。如有维保需求可另行购买。', {
+                        title: '选择摄像头数量',
+                        desc: '请选择门店需要安装的摄像头数量',
+                        items: [
+                            { label: '1-3个监控', value: 'qty_1_3' },
+                            { label: '4-7个监控', value: 'qty_4_7' },
+                            { label: '8个监控', value: 'qty_8' },
+                            { label: '9-16个监控', value: 'qty_9_16' }
+                        ]
+                    });
+                    break;
+                
+                case 'upgrade':
+                    selectedOption = 'upgrade';
+                    addMessage('请判断利旧设备的供电方式。', {
+                        title: '利旧设备供电类型',
+                        desc: '如您不清楚利旧设备的供电方式，请看下交换机上是否有标明【支持POE供电】，如果有，请选择POE供电设备，如果没有请选择集中供电设备',
+                        items: [
+                            { label: 'POE供电设备', value: 'has_poe' },
+                            { label: '集中供电设备', value: 'no_poe' }
+                        ]
+                    });
+                    break;
+                
+                case 'has_poe':
+                    selectedPlan = 'upgrade_poe';
+                    quantity = 3;
+                    generateOrder();
+                    break;
+                
+                case 'no_poe':
+                    selectedPlan = 'upgrade_non_poe';
+                    quantity = 3;
+                    generateOrder();
+                    break;
+                
+                case 'medical_insurance':
+                    selectedOption = 'medical_insurance';
+                    addMessage('请选择单路监控存储时长：', {
+                        title: '单路监控存储时长',
+                        desc: '医保专用监控场景，1T硬盘可满足1个监控通道80天存储需求',
+                        items: [
+                            { label: '单路监控存储半年，推荐4T硬盘', value: 'storage_half_year' },
+                            { label: '单路监控存储一年，推荐6T硬盘', value: 'storage_one_year' }
+                        ]
+                    });
+                    break;
+                
+                case 'storage_half_year':
+                    selectedPlan = 'medical_half_year';
+                    generateOrder();
+                    break;
+                
+                case 'storage_one_year':
+                    selectedPlan = 'medical_one_year';
+                    generateOrder();
+                    break;
+                
+                case 'repair':
+                    selectedOption = 'repair';
+                    addMessage('请选择维护类型：', {
+                        title: '维护类型',
+                        desc: '请选择需要的维护服务类型',
+                        items: [
+                            { label: '首次上门调试维护', value: 'first_maintain' },
+                            { label: '二次上门复检（同一问题）', value: 'second_check' },
+                            { label: '撤店设备拆除/增补或者移位1路监控', value: 'remove_shift' }
+                        ]
+                    });
+                    break;
+                
+                case 'first_maintain':
+                    selectedPlan = 'first_maintain';
+                    addMessage('请选择具体的维护项目：', {
+                        title: '维护项目',
+                        desc: '请选择需要维护的项目类型',
+                        items: [
+                            { label: '摄像头离线维护', value: 'camera_offline' },
+                            { label: '录像机离线维护', value: 'dvr_offline' },
+                            { label: '监控设备替换（不含布线）', value: 'device_replace' },
+                            { label: '调试接入', value: 'debug_access' }
+                        ]
+                    });
+                    break;
+                
+                case 'camera_offline':
+                case 'dvr_offline':
+                case 'device_replace':
+                case 'debug_access':
+                    selectedSubPlan = choice;
+                    const faultProducts = products.filter(p => p.category === 'camera' || p.category === 'dvr');
+                    const faultOptions = faultProducts.map(p => ({
+                        label: `${p.name} (${p.code})`,
+                        value: `fault_${p.id}`
+                    }));
+                    addMessage('请选择故障设备：', {
+                        title: '选择故障设备',
+                        desc: '请选择需要维护的故障设备',
+                        items: faultOptions.length > 0 ? faultOptions : [
+                            { label: 'POE半球摄像头 (122848)', value: 'fault_1' },
+                            { label: 'POE枪机摄像头 (122850)', value: 'fault_2' },
+                            { label: '1盘位4路录像机 (134061)', value: 'fault_8' }
+                        ]
+                    });
+                    break;
+                
+                case 'second_check':
+                    selectedPlan = 'second_check';
+                    addMessage('请确认是否符合二次上门复检条件：', {
+                        title: '是否是同一问题，且首次维护上门时间在1个月之内',
+                        desc: '距离首次维护≤1个月，且为同一问题',
+                        items: [
+                            { label: '是', value: 'same_issue' },
+                            { label: '否', value: 'not_same_issue' }
+                        ]
+                    });
+                    break;
+                
+                case 'same_issue':
+                    selectedSubPlan = 'same_issue';
+                    const recheckProducts = products.filter(p => p.category === 'camera' || p.category === 'dvr');
+                    const recheckOptions = recheckProducts.map(p => ({
+                        label: `${p.name} (${p.code})`,
+                        value: `recheck_${p.id}`
+                    }));
+                    addMessage('请选择需要复检的故障设备：', {
+                        title: '选择故障设备',
+                        desc: '请选择需要复检的故障设备',
+                        items: recheckOptions.length > 0 ? recheckOptions : [
+                            { label: 'POE半球摄像头 (122848)', value: 'recheck_1' },
+                            { label: 'POE枪机摄像头 (122850)', value: 'recheck_2' },
+                            { label: '1盘位4路录像机 (134061)', value: 'recheck_8' }
+                        ]
+                    });
+                    break;
+                
+                case 'not_same_issue':
+                    addMessage('监控维护 - 二次上门复检（同一问题），适用于距首次维护≤1个月，同一问题的二次上门复检；如其他情况可咨询项目经理后下单');
+                    break;
+                
+                case 'remove_shift':
+                    selectedPlan = 'remove_shift';
+                    quantity = 1;
+                    generateOrder();
+                    break;
+                
+                case 'other':
+                    addMessage('您的需求较为特殊，请联系项目经理单独沟通。');
+                    break;
+                
+                case 'fault_1':
+                case 'fault_2':
+                case 'fault_4':
+                case 'fault_8':
+                case 'fault_9':
+                case 'fault_10':
+                    selectedFaultDevice = choice;
+                    quantity = 1;
+                    generateOrder();
+                    break;
+                
+                case 'recheck_1':
+                case 'recheck_2':
+                case 'recheck_4':
+                case 'recheck_8':
+                case 'recheck_9':
+                case 'recheck_10':
+                    selectedFaultDevice = choice;
+                    quantity = 1;
+                    generateOrder();
+                    break;
+                
+                case 'qty_1_3':
+                    quantity = 3;
+                    generateOrder();
+                    break;
+                
+                case 'qty_4_7':
+                    quantity = 7;
+                    generateOrder();
+                    break;
+                
+                case 'qty_8':
+                    quantity = 8;
+                    generateOrder();
+                    break;
+                
+                case 'qty_9_16':
+                    quantity = 16;
+                    generateOrder();
+                    break;
+                
+                case 'qty_1':
+                    quantity = 1;
+                    generateOrder();
+                    break;
+                
+                case 'qty_2_3':
+                    quantity = 3;
+                    generateOrder();
+                    break;
+                
+                case 'qty_4_5':
+                    quantity = 5;
+                    generateOrder();
+                    break;
+                
+                case 'confirm_order':
+                    confirmOrder();
+                    break;
+                
+                case 'export_excel':
+                    exportToExcel();
+                    break;
+                
+                case 'modify_order':
+                    restartConversation();
+                    break;
+            }
+        }
+
+        function showQuantityInput() {
+            inputSection.classList.remove('hidden');
+            quantityInput.value = '';
+            quantityInput.focus();
+        }
+
+        function hideQuantityInput() {
+            inputSection.classList.add('hidden');
+            quantityInput.value = '';
+        }
+
+        function submitQuantity() {
+            const qty = parseInt(quantityInput.value);
+            if (isNaN(qty) || qty < 1) {
+                addMessage('请输入有效的数量（至少1个）');
+                return;
+            }
+            
+            quantity = qty;
+            hideQuantityInput();
+            
+            const selectionDiv = document.createElement('div');
+            selectionDiv.className = 'user-selection';
+            selectionDiv.textContent = `需要 ${quantity} 个`;
+            chatMessages.appendChild(selectionDiv);
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+            
+            generateOrder();
+        }
+
+        function generateOrder() {
+            orderItems = [];
+            let total = 0;
+            
+            const addProduct = (name, qty) => {
+                const product = products.find(p => p.name === name);
+                if (product) {
+                    orderItems.push({ name: product.name, code: product.code, qty: qty, price: product.price, unit: product.unit });
+                }
+            };
+            
+            switch(selectedPlan) {
+                case 'poe_standard':
+                    if (quantity >= 1 && quantity <= 3) {
+                        addProduct('POE半球摄像头', 2);
+                        addProduct('POE枪机摄像头', 1);
+                        addProduct('枪机支架', 1);
+                        addProduct('4T硬盘', 1);
+                        addProduct('1盘位4路录像机', 1);
+                        addProduct('4口POE交换机', 1);
+                        addProduct('安装服务费(POE标准)', quantity + 1);
+                    } else if (quantity >= 4 && quantity <= 7) {
+                        addProduct('POE半球摄像头', quantity >= 7 ? 5 : quantity - 2);
+                        addProduct('POE枪机摄像头', 1);
+                        addProduct('枪机支架', 2);
+                        addProduct('360度球机', 1);
+                        addProduct('6T硬盘', 1);
+                        addProduct('2盘位8路录像机', 1);
+                        addProduct('8口POE交换机', 1);
+                        addProduct('安装服务费(POE标准)', quantity + 1);
+                    } else if (quantity === 8) {
+                        addProduct('POE半球摄像头', 6);
+                        addProduct('POE枪机摄像头', 1);
+                        addProduct('枪机支架', 1);
+                        addProduct('360度球机', 1);
+                        addProduct('6T硬盘', 1);
+                        addProduct('2盘位8路录像机', 1);
+                        addProduct('8口POE交换机', 1);
+                        addProduct('安装服务费(POE标准)', quantity + 1);
+                    } else if (quantity >= 9 && quantity <= 16) {
+                        addProduct('POE半球摄像头', quantity >= 16 ? 14 : quantity - 2);
+                        addProduct('POE枪机摄像头', 1);
+                        addProduct('枪机支架', 2);
+                        addProduct('360度球机', 1);
+                        addProduct('8T硬盘', 1);
+                        addProduct('2盘位16路录像机', 1);
+                        addProduct('16口POE交换机', 1);
+                        addProduct('安装服务费(POE标准)', quantity + 1);
+                    }
+                    break;
+                
+                case 'poe_nonstandard':
+                    if (quantity >= 1 && quantity <= 3) {
+                        addProduct('POE半球摄像头', 2);
+                        addProduct('POE枪机摄像头', 1);
+                        addProduct('枪机支架', 1);
+                        addProduct('4T硬盘', 1);
+                        addProduct('1盘位4路录像机', 1);
+                        addProduct('4口POE交换机', 1);
+                        addProduct('安装服务费(POE非标)', quantity);
+                    } else if (quantity >= 4 && quantity <= 7) {
+                        addProduct('POE半球摄像头', quantity >= 7 ? 5 : quantity - 2);
+                        addProduct('POE枪机摄像头', 1);
+                        addProduct('枪机支架', 2);
+                        addProduct('360度球机', 1);
+                        addProduct('6T硬盘', 1);
+                        addProduct('2盘位8路录像机', 1);
+                        addProduct('8口POE交换机', 1);
+                        addProduct('安装服务费(POE非标)', quantity);
+                    } else if (quantity >= 8) {
+                        addProduct('POE半球摄像头', quantity - 2);
+                        addProduct('POE枪机摄像头', 1);
+                        addProduct('枪机支架', 1);
+                        addProduct('360度球机', 1);
+                        addProduct('8T硬盘', 1);
+                        addProduct('2盘位16路录像机', 1);
+                        addProduct('16口POE交换机', 1);
+                        addProduct('安装服务费(POE非标)', quantity);
+                    }
+                    break;
+                
+                case 'upgrade_poe':
+                    addProduct('POE半球摄像头', quantity);
+                    addProduct('安装服务费(POE标准)', quantity + 1);
+                    break;
+                
+                case 'upgrade_non_poe':
+                    addProduct('POE半球摄像头', quantity);
+                    addProduct('安装服务费(POE非标)', quantity);
+                    break;
+                
+                case 'medical_half_year':
+                    addProduct('4T硬盘', 1);
+                    addProduct('安装服务费(POE标准)', 1);
+                    break;
+                
+                case 'medical_one_year':
+                    addProduct('6T硬盘', 1);
+                    addProduct('安装服务费(POE标准)', 1);
+                    break;
+                
+                case 'repair_service':
+                    addProduct('维护服务物料包', quantity);
+                    addProduct('安装服务费(POE非标)', quantity);
+                    break;
+                
+                case 'first_maintain':
+                    addProduct('安装服务费(POE非标)', 1);
+                    if (selectedFaultDevice) {
+                        const deviceId = selectedFaultDevice.replace('fault_', '');
+                        const device = products.find(p => p.id === parseInt(deviceId));
+                        if (device) {
+                            addProduct(device.name, 1);
+                        }
+                    }
+                    break;
+                
+                case 'second_check':
+                    addProduct('安装服务费(POE非标)', 1);
+                    if (selectedFaultDevice && selectedSubPlan === 'same_issue') {
+                        const deviceId = selectedFaultDevice.replace('recheck_', '');
+                        const device = products.find(p => p.id === parseInt(deviceId));
+                        if (device) {
+                            addProduct(device.name, 1);
+                        }
+                    }
+                    break;
+                
+                case 'remove_shift':
+                    addProduct('安装服务费(POE非标)', 1);
+                    addProduct('POE半球摄像头', 1);
+                    break;
+            }
+            
+            total = orderItems.reduce((sum, item) => sum + (item.price * item.qty), 0);
+            
+            let orderHtml = '<div class="order-summary"><h3>📋 采购清单</h3><div class="order-items">';
+            orderItems.forEach((item, index) => {
+                const code = item.code ? `(${item.code})` : '';
+                orderHtml += `
+                    <div class="order-item">
+                        <span>${item.name}${code}</span>
+                        <div class="quantity-control">
+                            <button class="qty-btn" onclick="updateQuantity(${index}, -1)">-</button>
+                            <input type="number" class="qty-input" value="${item.qty}" min="0" onchange="updateQuantityInput(${index}, this)" />
+                            <button class="qty-btn" onclick="updateQuantity(${index}, 1)">+</button>
+                        </div>
+                        <span>${item.unit}</span>
+                        <span>¥${(item.price * item.qty).toLocaleString()}</span>
+                    </div>
+                `;
+            });
+            orderHtml += `</div><div class="order-total"><span>合计</span><span>¥${total.toLocaleString()}</span></div>`;
+            
+            if (selectedPlan === 'upgrade_poe' || selectedPlan === 'upgrade_non_poe') {
+                orderHtml += '<div class="service-fee-hint">💡 服务费数量=摄像头数量+1</div>';
+            }
+            
+            if (selectedPlan === 'first_maintain') {
+                orderHtml += '<div class="service-fee-hint">⚠️ 硬件故障需同步下单对应监控货品编码</div>';
+            }
+            
+            orderHtml += '</div>';
+            
+            orderHtml += '<div class="action-buttons">';
+            orderHtml += '<button class="action-btn secondary" onclick="selectOption(\'modify_order\')">重新选择</button>';
+            orderHtml += '<button class="action-btn secondary" onclick="selectOption(\'export_excel\')">导出Excel</button>';
+            orderHtml += '<button class="action-btn primary" onclick="selectOption(\'confirm_order\')">确认下单</button>';
+            orderHtml += '</div>';
+            
+            const messageDiv = document.createElement('div');
+            messageDiv.className = 'message bot-message';
+            messageDiv.innerHTML = '<div class="message-content">根据您的选择，已生成以下采购清单：</div>' + orderHtml;
+            chatMessages.appendChild(messageDiv);
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        }
+
+        function updateQuantity(index, delta) {
+            const newQty = Math.max(0, orderItems[index].qty + delta);
+            orderItems[index].qty = newQty;
+            refreshOrderDisplay();
+        }
+
+        function updateQuantityInput(index, input) {
+            const newQty = Math.max(0, parseInt(input.value) || 0);
+            orderItems[index].qty = newQty;
+            input.value = newQty;
+            refreshOrderDisplay();
+        }
+
+        function refreshOrderDisplay() {
+            const orderElements = document.querySelectorAll('.order-summary');
+            if (orderElements.length > 0) {
+                orderElements[orderElements.length - 1].parentElement.remove();
+            }
+            generateOrder();
+        }
+
+        function confirmOrder() {
+            const successDiv = document.createElement('div');
+            successDiv.className = 'success-message';
+            successDiv.innerHTML = '✅ 订单提交成功！<br>订单编号：ORD' + Date.now().toString().slice(-12) + '<br>预计3个工作日内送达';
+            chatMessages.appendChild(successDiv);
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+            
+            setTimeout(() => {
+                currentQuestionNum = 0;
+                addMessage('需要我帮您继续选购其他设备吗？', {
+                    title: '继续选购',
+                    items: [
+                        { label: '继续选购', value: 'new_install' },
+                        { label: '结束对话', value: 'other' }
+                    ]
+                });
+            }, 1000);
+        }
+
+        function exportToExcel() {
+            const successDiv = document.createElement('div');
+            successDiv.className = 'success-message';
+            successDiv.innerHTML = '📥 Excel文件已生成，正在下载...';
+            chatMessages.appendChild(successDiv);
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+            
+            setTimeout(() => {
+                downloadExcel(generateExcelContent());
+            }, 800);
+        }
+
+        function generateExcelContent() {
+            let content = '序号\t商品名称\t货品编码\t单位\t数量\t单价\t金额\t备注\n';
+            
+            orderItems.forEach((item, index) => {
+                const remark = item.name.includes('安装服务费') ? '安装服务费=摄像头数量+1' : '';
+                content += `${index + 1}\t${item.name}\t${item.code || ''}\t${item.unit || ''}\t${item.qty}\t${item.price}\t${item.price * item.qty}\t${remark}\n`;
+            });
+            
+            const total = orderItems.reduce((sum, item) => sum + (item.price * item.qty), 0);
+            content += `\t\t\t\t\t\t合计\t¥${total.toLocaleString()}\n`;
+            
+            return content;
+        }
+
+        function downloadExcel(content) {
+            const blob = new Blob([`\uFEFF${content}`], { type: 'application/vnd.ms-excel;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = `采购订单_${new Date().toLocaleDateString('zh-CN').replace(/\//g, '-')}.xls`;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+        }
+
+        function goToManage() {
+            window.location.href = 'product-management.html';
+        }
+
+        quantityInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                submitQuantity();
+            }
+        });
+
+        init();
+    </script>
+</body>
+</html>
