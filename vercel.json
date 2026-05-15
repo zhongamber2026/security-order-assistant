@@ -1,0 +1,24 @@
+{
+  "name": "da-forest-ordering-assistant",
+  "version": 2,
+  "builds": [
+    {
+      "src": "**/*.html",
+      "use": "@vercel/static"
+    }
+  ],
+  "routes": [
+    {
+      "src": "/",
+      "dest": "/index.html"
+    },
+    {
+      "src": "/security-order-assistant",
+      "dest": "/security-order-assistant.html"
+    },
+    {
+      "src": "/product-management",
+      "dest": "/product-management.html"
+    }
+  ]
+}
