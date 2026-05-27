@@ -420,6 +420,121 @@
             padding: 8px 0;
             text-align: right;
         }
+
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+        }
+
+        .modal-overlay.hidden {
+            display: none;
+        }
+
+        .modal-content {
+            background: white;
+            border-radius: 12px;
+            padding: 24px;
+            max-width: 320px;
+            width: 90%;
+            text-align: center;
+        }
+
+        .modal-title {
+            font-size: 16px;
+            font-weight: 600;
+            margin-bottom: 16px;
+            color: #333;
+        }
+
+        .modal-desc {
+            font-size: 12px;
+            color: #666;
+            margin-bottom: 24px;
+            line-height: 1.6;
+        }
+
+        .modal-buttons {
+            display: flex;
+            gap: 12px;
+        }
+
+        .modal-btn {
+            flex: 1;
+            padding: 10px 20px;
+            border: none;
+            border-radius: 6px;
+            font-size: 14px;
+            cursor: pointer;
+        }
+
+        .modal-btn.cancel {
+            background: #f5f5f5;
+            color: #666;
+        }
+
+        .modal-btn.confirm {
+            background: #1890ff;
+            color: white;
+        }
+
+        .modal-image {
+            margin-bottom: 16px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .switch-icon {
+            width: 120px;
+            height: 80px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .switch-icon svg {
+            width: 100%;
+            height: 100%;
+        }
+
+        .preview-content {
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            position: relative;
+            max-width: 90vw;
+            max-height: 85vh;
+            overflow: auto;
+        }
+
+        .preview-close {
+            position: absolute;
+            top: -40px;
+            right: 0;
+            width: 32px;
+            height: 32px;
+            border: none;
+            background: rgba(0, 0, 0, 0.5);
+            color: white;
+            border-radius: 50%;
+            font-size: 24px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .preview-close:hover {
+            background: rgba(0, 0, 0, 0.7);
+        }
     </style>
 </head>
 <body>
@@ -453,6 +568,27 @@
                 <input type="number" class="quantity-input" id="quantityInput" placeholder="请输入数量" min="1">
                 <button class="submit-btn" onclick="submitQuantity()">确认</button>
             </div>
+        </div>
+    </div>
+
+    <div class="modal-overlay hidden" id="poeConfirmModal">
+        <div class="modal-content">
+            <div class="modal-title">温馨提示</div>
+            <div class="modal-image">
+                <img src="image_9.png" alt="交换机示意图" style="width:100%; cursor:pointer; display:block; border-radius:4px;" onclick="previewImage()">
+            </div>
+            <div class="modal-desc">请问确认交换机上标明了【支持POE供电】吗？</div>
+            <div class="modal-buttons">
+                <button class="modal-btn cancel" onclick="cancelPoeConfirm()">取消</button>
+                <button class="modal-btn confirm" onclick="confirmPoeConfirm()">确认</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal-overlay hidden" id="imagePreviewModal" onclick="hideImagePreview()">
+        <div class="preview-content" onclick="event.stopPropagation()">
+            <button class="preview-close" onclick="hideImagePreview()">×</button>
+            <img src="image_9.png" alt="交换机示意图" style="max-width:90vw; max-height:80vh; display:block; border-radius:4px;">
         </div>
     </div>
 
@@ -499,6 +635,8 @@
         const chatMessages = document.getElementById('chatMessages');
         const inputSection = document.getElementById('inputSection');
         const quantityInput = document.getElementById('quantityInput');
+        const poeConfirmModal = document.getElementById('poeConfirmModal');
+        const imagePreviewModal = document.getElementById('imagePreviewModal');
 
         function init() {
             loadProducts();
@@ -514,6 +652,48 @@
             });
         }
 
+        function showPoeConfirmModal() {
+            poeConfirmModal.classList.remove('hidden');
+        }
+
+        function hidePoeConfirmModal() {
+            poeConfirmModal.classList.add('hidden');
+        }
+
+        function previewImage() {
+            imagePreviewModal.classList.remove('hidden');
+        }
+
+        function hideImagePreview() {
+            imagePreviewModal.classList.add('hidden');
+        }
+
+        function confirmPoeConfirm() {
+            hidePoeConfirmModal();
+            generateOrder();
+        }
+
+        function cancelPoeConfirm() {
+            hidePoeConfirmModal();
+            // 清空选项，重新显示上一题
+            selectedPlan = '';
+            // 移除最后一个题目
+            const lastMessage = chatMessages.lastElementChild;
+            if (lastMessage) {
+                chatMessages.removeChild(lastMessage);
+                currentQuestionNum--;
+            }
+            // 重新显示题目
+            addMessage('请判断利旧设备的供电方式。', {
+                title: '利旧设备供电类型',
+                desc: '如您不清楚利旧设备的供电方式，请看下交换机上是否有标明【支持POE供电】，如果有，请选择POE供电设备，如果没有请选择集中供电设备',
+                items: [
+                    { label: 'POE供电设备', value: 'has_poe' },
+                    { label: '集中供电设备', value: 'no_poe' }
+                ]
+            });
+        }
+
         function restartConversation() {
             chatMessages.innerHTML = '';
             currentQuestionNum = 0;
@@ -524,6 +704,7 @@
             quantity = 0;
             orderItems = [];
             loadProducts();
+            hidePoeConfirmModal();
             init();
         }
 
@@ -645,7 +826,7 @@
                 case 'has_poe':
                     selectedPlan = 'upgrade_poe';
                     quantity = 3;
-                    generateOrder();
+                    showPoeConfirmModal();
                     break;
                 
                 case 'no_poe':
@@ -656,24 +837,7 @@
                 
                 case 'medical_insurance':
                     selectedOption = 'medical_insurance';
-                    addMessage('请选择单路监控存储时长：', {
-                        title: '单路监控存储时长',
-                        desc: '医保专用监控场景，1T硬盘可满足1个监控通道80天存储需求',
-                        items: [
-                            { label: '单路监控存储半年，推荐4T硬盘', value: 'storage_half_year' },
-                            { label: '单路监控存储一年，推荐6T硬盘', value: 'storage_one_year' }
-                        ]
-                    });
-                    break;
-                
-                case 'storage_half_year':
-                    selectedPlan = 'medical_half_year';
-                    generateOrder();
-                    break;
-                
-                case 'storage_one_year':
-                    selectedPlan = 'medical_one_year';
-                    generateOrder();
+                    addMessage('存储需求，请联系项目经理 赵琳韬-15239089159 单独沟通');
                     break;
                 
                 case 'repair':
@@ -708,20 +872,8 @@
                 case 'device_replace':
                 case 'debug_access':
                     selectedSubPlan = choice;
-                    const faultProducts = products.filter(p => p.category === 'camera' || p.category === 'dvr');
-                    const faultOptions = faultProducts.map(p => ({
-                        label: `${p.name} (${p.code})`,
-                        value: `fault_${p.id}`
-                    }));
-                    addMessage('请选择故障设备：', {
-                        title: '选择故障设备',
-                        desc: '请选择需要维护的故障设备',
-                        items: faultOptions.length > 0 ? faultOptions : [
-                            { label: 'POE半球摄像头 (122848)', value: 'fault_1' },
-                            { label: 'POE枪机摄像头 (122850)', value: 'fault_2' },
-                            { label: '1盘位4路录像机 (134061)', value: 'fault_8' }
-                        ]
-                    });
+                    quantity = 1;
+                    generateOrder();
                     break;
                 
                 case 'second_check':
@@ -738,20 +890,8 @@
                 
                 case 'same_issue':
                     selectedSubPlan = 'same_issue';
-                    const recheckProducts = products.filter(p => p.category === 'camera' || p.category === 'dvr');
-                    const recheckOptions = recheckProducts.map(p => ({
-                        label: `${p.name} (${p.code})`,
-                        value: `recheck_${p.id}`
-                    }));
-                    addMessage('请选择需要复检的故障设备：', {
-                        title: '选择故障设备',
-                        desc: '请选择需要复检的故障设备',
-                        items: recheckOptions.length > 0 ? recheckOptions : [
-                            { label: 'POE半球摄像头 (122848)', value: 'recheck_1' },
-                            { label: 'POE枪机摄像头 (122850)', value: 'recheck_2' },
-                            { label: '1盘位4路录像机 (134061)', value: 'recheck_8' }
-                        ]
-                    });
+                    quantity = 1;
+                    generateOrder();
                     break;
                 
                 case 'not_same_issue':
@@ -765,29 +905,7 @@
                     break;
                 
                 case 'other':
-                    addMessage('您的需求较为特殊，请联系项目经理单独沟通。');
-                    break;
-                
-                case 'fault_1':
-                case 'fault_2':
-                case 'fault_4':
-                case 'fault_8':
-                case 'fault_9':
-                case 'fault_10':
-                    selectedFaultDevice = choice;
-                    quantity = 1;
-                    generateOrder();
-                    break;
-                
-                case 'recheck_1':
-                case 'recheck_2':
-                case 'recheck_4':
-                case 'recheck_8':
-                case 'recheck_9':
-                case 'recheck_10':
-                    selectedFaultDevice = choice;
-                    quantity = 1;
-                    generateOrder();
+                    addMessage('您的需求较为特殊，请联系项目经理 赵琳韬-15239089159 单独沟通。');
                     break;
                 
                 case 'qty_1_3':
@@ -823,10 +941,6 @@
                 case 'qty_4_5':
                     quantity = 5;
                     generateOrder();
-                    break;
-                
-                case 'confirm_order':
-                    confirmOrder();
                     break;
                 
                 case 'export_excel':
@@ -1021,8 +1135,6 @@
                     </div>
                 `;
             });
-            orderHtml += `</div><div class="order-total"><span>合计</span><span>¥${total.toLocaleString()}</span></div>`;
-            
             if (selectedPlan === 'upgrade_poe' || selectedPlan === 'upgrade_non_poe') {
                 orderHtml += '<div class="service-fee-hint">💡 服务费数量=摄像头数量+1</div>';
             }
@@ -1036,7 +1148,6 @@
             orderHtml += '<div class="action-buttons">';
             orderHtml += '<button class="action-btn secondary" onclick="selectOption(\'modify_order\')">重新选择</button>';
             orderHtml += '<button class="action-btn secondary" onclick="selectOption(\'export_excel\')">导出Excel</button>';
-            orderHtml += '<button class="action-btn primary" onclick="selectOption(\'confirm_order\')">确认下单</button>';
             orderHtml += '</div>';
             
             const messageDiv = document.createElement('div');
@@ -1105,9 +1216,6 @@
                 const remark = item.name.includes('安装服务费') ? '安装服务费=摄像头数量+1' : '';
                 content += `${index + 1}\t${item.name}\t${item.code || ''}\t${item.unit || ''}\t${item.qty}\t${item.price}\t${item.price * item.qty}\t${remark}\n`;
             });
-            
-            const total = orderItems.reduce((sum, item) => sum + (item.price * item.qty), 0);
-            content += `\t\t\t\t\t\t合计\t¥${total.toLocaleString()}\n`;
             
             return content;
         }
