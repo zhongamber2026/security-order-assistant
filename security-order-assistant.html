@@ -535,6 +535,82 @@
         .preview-close:hover {
             background: rgba(0, 0, 0, 0.7);
         }
+
+        @media (max-width: 480px) {
+            .chat-container {
+                max-width: 100%;
+            }
+            .chat-messages {
+                padding: 12px;
+            }
+            .message-content {
+                font-size: 13px;
+            }
+            .question-card {
+                padding: 12px;
+            }
+            .option-item {
+                padding: 10px 12px;
+                font-size: 13px;
+            }
+            .order-header {
+                font-size: 13px;
+                padding: 8px 12px;
+            }
+            .order-item {
+                padding: 8px 12px;
+                font-size: 12px;
+            }
+            .order-item-qty {
+                width: 56px;
+                font-size: 13px;
+                padding: 2px 6px;
+            }
+            .qty-btn {
+                width: 28px;
+                height: 28px;
+                font-size: 14px;
+            }
+            .action-buttons {
+                gap: 8px;
+            }
+            .action-btn {
+                font-size: 12px;
+                padding: 8px 14px;
+            }
+            .modal-content {
+                max-width: 90%;
+            }
+        }
+
+        .toast {
+            position: fixed;
+            bottom: 100px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0, 0, 0, 0.7);
+            color: white;
+            padding: 12px 24px;
+            border-radius: 8px;
+            font-size: 14px;
+            z-index: 1000;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .toast.hidden {
+            display: none;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateX(-50%) translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(-50%) translateY(0);
+            }
+        }
     </style>
 </head>
 <body>
@@ -592,6 +668,8 @@
         </div>
     </div>
 
+    <div class="toast hidden" id="toast"></div>
+
     <script>
         let selectedOption = '';
         let selectedPlan = '';
@@ -600,6 +678,7 @@
         let quantity = 0;
         let orderItems = [];
         let currentQuestionNum = 0;
+        let selectedAnswers = {};
         let products = [];
 
         function loadProducts() {
@@ -607,23 +686,7 @@
             if (stored) {
                 products = JSON.parse(stored);
             } else {
-                products = [
-                    { id: 1, code: '122848', name: 'POE半球摄像头', category: 'camera', spec: '高清', price: 0, unit: '个' },
-                    { id: 2, code: '122850', name: 'POE枪机摄像头', category: 'camera', spec: '高清', price: 0, unit: '个' },
-                    { id: 3, code: '122895', name: '枪机支架', category: 'accessory', spec: '标准', price: 0, unit: '个' },
-                    { id: 4, code: '122851', name: '360度球机', category: 'camera', spec: '全景', price: 0, unit: '个' },
-                    { id: 5, code: '122862', name: '4T硬盘', category: 'accessory', spec: '监控专用', price: 0, unit: '个' },
-                    { id: 6, code: 'Item-00017064', name: '6T硬盘', category: 'accessory', spec: '监控专用', price: 0, unit: '个' },
-                    { id: 7, code: 'Item-00018630', name: '8T硬盘', category: 'accessory', spec: '监控专用', price: 0, unit: '个' },
-                    { id: 8, code: '134061', name: '1盘位4路录像机', category: 'dvr', spec: '4路', price: 0, unit: '台' },
-                    { id: 9, code: '122873', name: '2盘位8路录像机', category: 'dvr', spec: '8路', price: 0, unit: '台' },
-                    { id: 10, code: '122865', name: '2盘位16路录像机', category: 'dvr', spec: '16路', price: 0, unit: '台' },
-                    { id: 11, code: '134060', name: '4口POE交换机', category: 'switch', spec: '4口', price: 0, unit: '台' },
-                    { id: 12, code: '128595', name: '8口POE交换机', category: 'switch', spec: '8口(10网口)', price: 0, unit: '台' },
-                    { id: 13, code: '128596', name: '16口POE交换机', category: 'switch', spec: '16口', price: 0, unit: '台' },
-                    { id: 14, code: 'Item-00016580', name: '安装服务费(POE标准)', category: 'service', spec: '标准施工', price: 0, unit: '项' },
-                    { id: 15, code: 'Item-00016581', name: '安装服务费(POE非标)', category: 'service', spec: '非标施工', price: 0, unit: '项' }
-                ];
+                products = [];
             }
         }
 
@@ -639,7 +702,40 @@
         const imagePreviewModal = document.getElementById('imagePreviewModal');
 
         function init() {
+            const DEFAULT_PRODUCTS = [
+                { id: 1, code: '122848', name: 'POE半球摄像头', category: 'camera', spec: '', price: 0, unit: '个' },
+                { id: 2, code: '122850', name: 'POE枪机摄像头', category: 'camera', spec: '', price: 0, unit: '个' },
+                { id: 3, code: '122895', name: '枪机支架', category: 'accessory', spec: '', price: 0, unit: '个' },
+                { id: 4, code: '122851', name: '360度球机', category: 'camera', spec: '', price: 0, unit: '个' },
+                { id: 5, code: 'item-00018520', name: '2T硬盘', category: 'accessory', spec: '', price: 0, unit: '个' },
+                { id: 6, code: 'item-00017070', name: '4T硬盘', category: 'accessory', spec: '', price: 0, unit: '个' },
+                { id: 7, code: 'item-00017069', name: '6T硬盘', category: 'accessory', spec: '', price: 0, unit: '个' },
+                { id: 8, code: 'Item-00017064', name: '6T硬盘', category: 'accessory', spec: '', price: 0, unit: '个' },
+                { id: 9, code: 'Item-00018630', name: '8T硬盘', category: 'accessory', spec: '', price: 0, unit: '个' },
+                { id: 10, code: '134061', name: '1盘位4路录像机（不含硬盘）', category: 'dvr', spec: '支持接入4路摄像头', price: 0, unit: '个' },
+                { id: 11, code: '122873', name: '2盘位8路录像机（不含硬盘）', category: 'dvr', spec: '支持接入8路摄像头', price: 0, unit: '个' },
+                { id: 12, code: '122865', name: '2盘位16路录像机（不含硬盘）', category: 'dvr', spec: '支持接入16路摄像头', price: 0, unit: '个' },
+                { id: 13, code: '134060', name: '4口POE交换机（5网口）', category: 'switch', spec: '支持接入3路摄像头使用', price: 0, unit: '个' },
+                { id: 14, code: '128595', name: '8口POE交换机（9网口）', category: 'switch', spec: '支持接入7路摄像头使用', price: 0, unit: '个' },
+                { id: 15, code: '128597', name: '8口POE交换机（10网口）', category: 'switch', spec: '支持接入8路摄像头使用', price: 0, unit: '个' },
+                { id: 16, code: '128596', name: '16口POE交换机（18网口）', category: 'switch', spec: '支持接入16路摄像头使用', price: 0, unit: '个' },
+                { id: 17, code: '122891', name: '8口百兆交换机（9网口非POE 用于集中供电）', category: 'switch', spec: '', price: 0, unit: '个' },
+                { id: 18, code: '122893', name: '16口百兆交换机（18网口非POE 用于集中供电）', category: 'switch', spec: '', price: 0, unit: '个' },
+                { id: 19, code: '122862', name: '4T硬盘', category: 'accessory', spec: '', price: 0, unit: '个' },
+                { id: 20, code: 'Item-00016580', name: '安装服务费(POE标准)', category: 'service', spec: '', price: 0, unit: '项' },
+                { id: 21, code: 'Item-00016581', name: '安装服务费(POE非标)', category: 'service', spec: '', price: 0, unit: '项' }
+            ];
+            
+            const CURRENT_VERSION = '20250528';
+            const dataVersion = localStorage.getItem('security_data_version');
+            
+            if (!dataVersion || dataVersion !== CURRENT_VERSION) {
+                localStorage.setItem('products', JSON.stringify(DEFAULT_PRODUCTS));
+                localStorage.setItem('security_data_version', CURRENT_VERSION);
+            }
+            
             loadProducts();
+            
             addMessage('您好！我是安防设备下单助手。请问您的门店需要哪方面的服务呢？', {
                 title: '服务类型',
                 items: [
@@ -650,6 +746,10 @@
                     { label: '其他需求', value: 'other' }
                 ]
             });
+        }
+
+        function goToManage() {
+            window.location.href = 'product-management.html';
         }
 
         function showPoeConfirmModal() {
@@ -703,17 +803,27 @@
             selectedFaultDevice = '';
             quantity = 0;
             orderItems = [];
+            selectedAnswers = {};
             loadProducts();
             hidePoeConfirmModal();
             init();
         }
 
         function selectOption(choice, element) {
-            document.querySelectorAll('.option-item').forEach(item => {
-                item.classList.remove('selected');
-            });
+            const options = element ? element.closest('.options-list') : null;
+            if (options) {
+                options.querySelectorAll('.option-item').forEach(item => {
+                    item.classList.remove('selected');
+                });
+            }
             if (element) {
                 element.classList.add('selected');
+            }
+            
+            const card = element ? element.closest('.question-card') : null;
+            if (card) {
+                const questionText = card.querySelector('.question-text').textContent;
+                selectedAnswers[questionText] = choice;
             }
             
             const typingIndicator = addTypingIndicator();
@@ -740,8 +850,10 @@
                     cardHtml += `<div class="question-desc">${options.desc}</div>`;
                 }
                 cardHtml += '<div class="options-list">';
+                const savedAnswer = selectedAnswers[options.title];
                 options.items.forEach(opt => {
-                    cardHtml += `<div class="option-item" onclick="selectOption('${opt.value}', this)">`;
+                    const isSelected = savedAnswer === opt.value;
+                    cardHtml += `<div class="option-item ${isSelected ? 'selected' : ''}" onclick="selectOption('${opt.value}', this)">`;
                     cardHtml += '<div class="option-radio"></div>';
                     cardHtml += `<span class="option-text">${opt.label}</span>`;
                     cardHtml += '</div>';
@@ -987,22 +1099,71 @@
             orderItems = [];
             let total = 0;
             
-            const addProduct = (name, qty) => {
-                const product = products.find(p => p.name === name);
-                if (product) {
-                    orderItems.push({ name: product.name, code: product.code, qty: qty, price: product.price, unit: product.unit });
-                }
+            const plans = JSON.parse(localStorage.getItem('plans')) || [];
+            
+            const getQuantityKey = (qty) => {
+                if (qty >= 1 && qty <= 3) return 'qty_1_3';
+                if (qty >= 4 && qty <= 7) return 'qty_4_7';
+                if (qty === 8) return 'qty_8';
+                if (qty >= 9 && qty <= 16) return 'qty_9_16';
+                return null;
             };
             
-            switch(selectedPlan) {
+            const matchedPlan = plans.find(plan => {
+                if (!plan.serviceType) return false;
+                
+                if (plan.serviceType === 'new_install') {
+                    const planQty = plan.quantity;
+                    const userQty = getQuantityKey(quantity);
+                    const conditionMatch = plan.condition === 'poe_standard' && selectedPlan === 'poe_standard' ||
+                                         plan.condition === 'poe_nonstandard' && selectedPlan === 'poe_nonstandard';
+                    const qtyMatch = !planQty || planQty === userQty;
+                    return conditionMatch && qtyMatch;
+                } else if (plan.serviceType === 'upgrade') {
+                    const conditionMatch = plan.condition === 'has_poe' && selectedPlan === 'upgrade_poe' ||
+                                         plan.condition === 'no_poe' && selectedPlan === 'upgrade_non_poe';
+                    return conditionMatch;
+                } else if (plan.serviceType === 'repair') {
+                    const conditionMatch = plan.condition === selectedPlan;
+                    if (!conditionMatch) return false;
+                    
+                    if (plan.subCondition) {
+                        return plan.subCondition === selectedSubPlan;
+                    }
+                    return true;
+                } else if (plan.serviceType === 'medical_insurance') {
+                    return selectedPlan === 'medical_half_year' || selectedPlan === 'medical_one_year';
+                }
+                return false;
+            });
+            
+            if (matchedPlan && matchedPlan.items && matchedPlan.items.length > 0) {
+                orderItems = matchedPlan.items.map(item => ({
+                    name: item.name,
+                    code: item.code,
+                    qty: item.qty,
+                    price: item.price || 0,
+                    unit: item.unit
+                }));
+            } else {
+                const addProduct = (name, qty) => {
+                    const product = products.find(p => p.name === name);
+                    if (product) {
+                        orderItems.push({ name: product.name, code: product.code, qty: qty, price: product.price, unit: product.unit });
+                    } else {
+                        orderItems.push({ name: name, code: '', qty: qty, price: 0, unit: '个' });
+                    }
+                };
+                
+                switch(selectedPlan) {
                 case 'poe_standard':
                     if (quantity >= 1 && quantity <= 3) {
                         addProduct('POE半球摄像头', 2);
                         addProduct('POE枪机摄像头', 1);
                         addProduct('枪机支架', 1);
                         addProduct('4T硬盘', 1);
-                        addProduct('1盘位4路录像机', 1);
-                        addProduct('4口POE交换机', 1);
+                        addProduct('1盘位4路录像机（不含硬盘）', 1);
+                        addProduct('4口POE交换机（5网口）', 1);
                         addProduct('安装服务费(POE标准)', quantity + 1);
                     } else if (quantity >= 4 && quantity <= 7) {
                         addProduct('POE半球摄像头', quantity >= 7 ? 5 : quantity - 2);
@@ -1010,8 +1171,8 @@
                         addProduct('枪机支架', 2);
                         addProduct('360度球机', 1);
                         addProduct('6T硬盘', 1);
-                        addProduct('2盘位8路录像机', 1);
-                        addProduct('8口POE交换机', 1);
+                        addProduct('2盘位8路录像机（不含硬盘）', 1);
+                        addProduct('8口POE交换机（9网口）', 1);
                         addProduct('安装服务费(POE标准)', quantity + 1);
                     } else if (quantity === 8) {
                         addProduct('POE半球摄像头', 6);
@@ -1019,8 +1180,8 @@
                         addProduct('枪机支架', 1);
                         addProduct('360度球机', 1);
                         addProduct('6T硬盘', 1);
-                        addProduct('2盘位8路录像机', 1);
-                        addProduct('8口POE交换机', 1);
+                        addProduct('2盘位8路录像机（不含硬盘）', 1);
+                        addProduct('8口POE交换机（10网口）', 1);
                         addProduct('安装服务费(POE标准)', quantity + 1);
                     } else if (quantity >= 9 && quantity <= 16) {
                         addProduct('POE半球摄像头', quantity >= 16 ? 14 : quantity - 2);
@@ -1028,8 +1189,8 @@
                         addProduct('枪机支架', 2);
                         addProduct('360度球机', 1);
                         addProduct('8T硬盘', 1);
-                        addProduct('2盘位16路录像机', 1);
-                        addProduct('16口POE交换机', 1);
+                        addProduct('2盘位16路录像机（不含硬盘）', 1);
+                        addProduct('16口POE交换机（18网口）', 1);
                         addProduct('安装服务费(POE标准)', quantity + 1);
                     }
                     break;
@@ -1040,8 +1201,8 @@
                         addProduct('POE枪机摄像头', 1);
                         addProduct('枪机支架', 1);
                         addProduct('4T硬盘', 1);
-                        addProduct('1盘位4路录像机', 1);
-                        addProduct('4口POE交换机', 1);
+                        addProduct('1盘位4路录像机（不含硬盘）', 1);
+                        addProduct('4口POE交换机（5网口）', 1);
                         addProduct('安装服务费(POE非标)', quantity);
                     } else if (quantity >= 4 && quantity <= 7) {
                         addProduct('POE半球摄像头', quantity >= 7 ? 5 : quantity - 2);
@@ -1049,8 +1210,8 @@
                         addProduct('枪机支架', 2);
                         addProduct('360度球机', 1);
                         addProduct('6T硬盘', 1);
-                        addProduct('2盘位8路录像机', 1);
-                        addProduct('8口POE交换机', 1);
+                        addProduct('2盘位8路录像机（不含硬盘）', 1);
+                        addProduct('8口POE交换机（9网口）', 1);
                         addProduct('安装服务费(POE非标)', quantity);
                     } else if (quantity >= 8) {
                         addProduct('POE半球摄像头', quantity - 2);
@@ -1058,8 +1219,8 @@
                         addProduct('枪机支架', 1);
                         addProduct('360度球机', 1);
                         addProduct('8T硬盘', 1);
-                        addProduct('2盘位16路录像机', 1);
-                        addProduct('16口POE交换机', 1);
+                        addProduct('2盘位16路录像机（不含硬盘）', 1);
+                        addProduct('16口POE交换机（18网口）', 1);
                         addProduct('安装服务费(POE非标)', quantity);
                     }
                     break;
@@ -1115,9 +1276,8 @@
                     addProduct('安装服务费(POE非标)', 1);
                     addProduct('POE半球摄像头', 1);
                     break;
+                }
             }
-            
-            total = orderItems.reduce((sum, item) => sum + (item.price * item.qty), 0);
             
             let orderHtml = '<div class="order-summary"><h3>📋 采购清单</h3><div class="order-items">';
             orderItems.forEach((item, index) => {
@@ -1131,7 +1291,6 @@
                             <button class="qty-btn" onclick="updateQuantity(${index}, 1)">+</button>
                         </div>
                         <span>${item.unit}</span>
-                        <span>¥${(item.price * item.qty).toLocaleString()}</span>
                     </div>
                 `;
             });
@@ -1198,38 +1357,51 @@
         }
 
         function exportToExcel() {
-            const successDiv = document.createElement('div');
-            successDiv.className = 'success-message';
-            successDiv.innerHTML = '📥 Excel文件已生成，正在下载...';
-            chatMessages.appendChild(successDiv);
-            chatMessages.scrollTop = chatMessages.scrollHeight;
-            
             setTimeout(() => {
                 downloadExcel(generateExcelContent());
-            }, 800);
+            }, 300);
         }
 
         function generateExcelContent() {
-            let content = '序号\t商品名称\t货品编码\t单位\t数量\t单价\t金额\t备注\n';
+            const headers = ['序号', '商品名称', '货品编码', '单位', '数量', '备注'];
+            let content = headers.join(',') + '\n';
             
             orderItems.forEach((item, index) => {
                 const remark = item.name.includes('安装服务费') ? '安装服务费=摄像头数量+1' : '';
-                content += `${index + 1}\t${item.name}\t${item.code || ''}\t${item.unit || ''}\t${item.qty}\t${item.price}\t${item.price * item.qty}\t${remark}\n`;
+                const row = [
+                    index + 1,
+                    `"${item.name}"`,
+                    `"${item.code || ''}"`,
+                    `"${item.unit || ''}"`,
+                    item.qty,
+                    `"${remark}"`
+                ];
+                content += row.join(',') + '\n';
             });
             
             return content;
         }
 
         function downloadExcel(content) {
-            const blob = new Blob([`\uFEFF${content}`], { type: 'application/vnd.ms-excel;charset=utf-8' });
+            const blob = new Blob([`\uFEFF${content}`], { type: 'text/csv;charset=utf-8' });
             const url = URL.createObjectURL(blob);
             const link = document.createElement('a');
             link.href = url;
-            link.download = `采购订单_${new Date().toLocaleDateString('zh-CN').replace(/\//g, '-')}.xls`;
+            link.download = `采购订单_${new Date().toLocaleDateString('zh-CN').replace(/\//g, '-')}.csv`;
             document.body.appendChild(link);
             link.click();
             document.body.removeChild(link);
             URL.revokeObjectURL(url);
+            showToast('下载成功');
+        }
+
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            toast.textContent = message;
+            toast.classList.remove('hidden');
+            setTimeout(() => {
+                toast.classList.add('hidden');
+            }, 2000);
         }
 
         function goToManage() {
